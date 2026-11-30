@@ -57,7 +57,7 @@ header.scrolled{border-color:var(--line)}
 .hero .wrap{position:relative;z-index:1}
 .pill{display:inline-flex;align-items:center;gap:.5rem;padding:.38rem .9rem;border-radius:999px;background:rgba(255,255,255,.85);box-shadow:inset 0 0 0 1px #C7D5EA;font-size:.88rem;font-weight:500;color:var(--imperial);margin-bottom:22px}
 .pill i{width:6px;height:6px;border-radius:50%;background:var(--gold)}
-.hero h1{font-size:clamp(2.5rem,5.2vw,4.2rem);font-weight:800;letter-spacing:-.035em;line-height:1.04;max-width:17ch}
+.hero h1{font-size:clamp(2.2rem,4.5vw,3.5rem);font-weight:800;letter-spacing:-.035em;line-height:1.08;max-width:21ch}
 .hero h1 .g{background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent}
 .hero p{font-size:1.18rem;max-width:58ch;margin:22px 0 28px}
 .hero-grid{display:grid;grid-template-columns:1.25fr .75fr;gap:56px;align-items:center}
@@ -177,6 +177,34 @@ details[open] > summary .plus{transform:rotate(45deg)}
 .quote p{margin-top:12px}
 .quote cite{display:block;margin-top:16px;font-style:normal;font-size:.9rem;font-weight:500;color:var(--ink)}
 
+.adv-list{display:grid;gap:10px}
+.adv-item{background:#fff;border:1px solid var(--line);border-radius:12px;padding:16px 18px}
+.adv-item h3{font-size:1rem;margin-bottom:.2rem}
+.adv-item p{font-size:.92rem}
+.adv-cta{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-top:26px}
+.card.ind h3{font-size:1.15rem}
+.card.ind .chips{margin-top:14px}
+.card.ind .fine{margin-top:16px}
+.prob h3{font-size:1.02rem}
+.card.prob{display:flex;flex-direction:column}
+.card.prob p{flex:1}
+.card.prob .btn{margin-top:20px;align-self:flex-start}
+.card.offer .chips{margin-bottom:22px}
+.card.offer .btn{margin-top:auto;align-self:flex-start}
+.card.ind{display:flex;flex-direction:column}
+.card.ind .fine{flex:1}
+.int-link{all:unset;box-sizing:border-box;cursor:pointer;display:inline-flex;align-items:center;gap:.4rem;margin-top:16px;font-size:.9rem;font-weight:600;color:var(--imperial)}
+.int-link:hover{text-decoration:underline;text-underline-offset:3px}
+.int-link:focus-visible{outline:3px solid var(--royal);outline-offset:3px;border-radius:6px}
+.card.mini{display:flex;flex-direction:column;padding:22px}
+.card.mini h3{font-size:1.02rem}
+.card.mini p{flex:1;font-size:.92rem}
+.sub-h{font-size:1.15rem;font-weight:700;color:var(--ink);margin:44px 0 0}
+.interest-chip{display:flex;gap:8px;align-items:center;padding:10px 14px;border-radius:10px;background:var(--tint);color:var(--imperial);font-size:.9rem}
+.interest-chip b{color:var(--ink);font-weight:600}
+.interest-chip button{all:unset;cursor:pointer;margin-inline-start:auto;width:26px;height:26px;display:grid;place-items:center;border-radius:6px;font-size:1.1rem;color:var(--imperial)}
+.interest-chip button:hover{background:#fff}
+.interest-chip button:focus-visible{outline:3px solid var(--royal);outline-offset:2px}
 /* CTA band */
 .band{padding:0 0 96px}
 .cta-band{background:var(--grad);border-radius:24px;padding:56px 40px;text-align:center;color:#fff}
@@ -323,7 +351,7 @@ html[dir=rtl] *{letter-spacing:0!important}
 html[dir=rtl] .logo-word,html[dir=rtl] .logo-word b{letter-spacing:.02em!important}
 html[dir=rtl] body{line-height:1.85}
 html[dir=rtl] h1,html[dir=rtl] h2,html[dir=rtl] h3,html[dir=rtl] h4{line-height:1.35}
-html[dir=rtl] .hero h1{line-height:1.3;max-width:20ch}
+html[dir=rtl] .hero h1{line-height:1.3;max-width:22ch}
 html[dir=rtl] .btn svg.i,html[dir=rtl] .more svg.i{transform:scaleX(-1)}
 html[dir=rtl] .kicker{font-size:.9rem}
 html[dir=rtl] .enq-copy::after{right:auto;left:-60px}
