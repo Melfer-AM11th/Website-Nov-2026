@@ -1,15 +1,17 @@
 'use client';
 
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useLanguage } from './Language';
 import PhoneField, { countryCode, fullPhone, phoneOk } from './PhoneField';
+import NetworkForm from './NetworkForm';
 
 const subject = 'New pilot enquiry from amelleventh.com';
 
 function enquiryLinks(form, language) {
   const value = (name) => form.elements.namedItem(name).value.trim();
   const whatsapp = fullPhone(value('wa_code'), value('wa_number'));
-  const type = value('function') === 'Partnership' ? 'Partner' : 'Client';
+  const type = 'Client';
+  const toEmail = 'client@amelleventh.com';
   const message = [
     subject, '',
     'Type: ' + type,
@@ -21,6 +23,8 @@ function enquiryLinks(form, language) {
     'Needs: ' + value('function'),
     value('team_size') ? 'Team size: ' + value('team_size') : null,
     value('delivery_pref') ? 'Preferred delivery hub: ' + value('delivery_pref') : null,
+    value('industry') ? 'Industry: ' + value('industry') : null,
+    value('interest') ? 'Interested in: ' + value('interest') : null,
     value('start') ? 'Target start: ' + value('start') : null,
     value('message') ? '' : null,
     value('message') ? 'Message: ' + value('message') : null,
@@ -30,7 +34,8 @@ function enquiryLinks(form, language) {
   return {
     phone: whatsapp,
     type,
-    email: 'mailto:engage@amelleventh.com?subject=' + encodeURIComponent(subject) + '&body=' + encodeURIComponent(message),
+    toEmail,
+    email: 'mailto:' + toEmail + '?cc=engage%40amelleventh.com&subject=' + encodeURIComponent(subject) + '&body=' + encodeURIComponent(message),
     whatsapp: 'https://wa.me/971527188093?text=' + encodeURIComponent(message),
   };
 }
@@ -40,9 +45,53 @@ export default function EnquiryForm() {
   const formRef = useRef(null);
   const sending = useRef(false);
   const codeTouched = useRef(false);
-  const [partnership, setPartnership] = useState(false);
   const [state, setState] = useState('idle');
   const [links, setLinks] = useState(null);
+  const [intent, setIntent] = useState('client');
+  const [interest, setInterest] = useState(null);
+  const [networkRole, setNetworkRole] = useState('');
+  const [networkSending, setNetworkSending] = useState(false);
+  const intentRef = useRef('client');
+  const networkPending = useRef(false);
+  networkPending.current = networkSending;
+
+  function chooseIntent(next) {
+    const previous = intentRef.current;
+    if ((previous === 'client') !== (next === 'client')) {
+      const client = formRef.current;
+      const network = document.getElementById('pilot-candForm');
+      const source = previous === 'client' ? client : network;
+      const destination = next === 'client' ? client : network;
+      if (source && destination) {
+        for (const name of ['name', 'company', 'email', 'wa_code', 'wa_number', 'message']) {
+          destination.elements[name].value = source.elements[name].value;
+        }
+      }
+    }
+    formRef.current?.querySelectorAll('.invalid').forEach(field => field.classList.remove('invalid'));
+    setState('idle');
+    intentRef.current = next;
+    setIntent(next);
+  }
+
+  useEffect(() => {
+    function selectEnquiry(event) {
+      if (sending.current || networkPending.current) return;
+      const detail = event.detail || {};
+      if (['client', 'channel', 'join', 'refer'].includes(detail.intent)) chooseIntent(detail.intent);
+      else if (detail.service || detail.industry || detail.interest) chooseIntent('client');
+      if (detail.role) setNetworkRole(detail.role);
+      if (detail.interest) setInterest(detail.interest);
+      const form = formRef.current;
+      if (detail.service) {
+        form.elements.function.value = detail.service;
+      }
+      if (detail.industry) form.elements.industry.value = detail.industry;
+      form.querySelectorAll('.invalid').forEach(field => field.classList.remove('invalid'));
+    }
+    window.addEventListener('am:enquiry', selectEnquiry);
+    return () => window.removeEventListener('am:enquiry', selectEnquiry);
+  }, []);
 
   function valid(form) {
     let invalid = null;
@@ -98,6 +147,7 @@ export default function EnquiryForm() {
     const timeout = window.setTimeout(() => controller.abort(), 20000);
     try {
       const data = new FormData(form);
+      data.set('to_email', prepared.toEmail);
       data.set('whatsapp', prepared.phone);
       data.set('type', prepared.type);
       data.set('form_type', 'pilot');
@@ -109,6 +159,8 @@ export default function EnquiryForm() {
         details,
         'Enquiry type: ' + prepared.type,
         'Preferred delivery hub: ' + (data.get('delivery_pref') || 'No preference: advise me'),
+        data.get('industry') ? 'Industry: ' + data.get('industry') : null,
+        data.get('interest') ? 'Interested in: ' + data.get('interest') : null,
       ].filter(Boolean).join('\n'));
       data.set('service_id', serviceId);
       data.set('template_id', templateId);
@@ -122,7 +174,7 @@ export default function EnquiryForm() {
       if (!response.ok) throw new Error('EmailJS request failed');
       form.reset();
       codeTouched.current = false;
-      setPartnership(false);
+      setInterest(null);
       setState('sent');
     } catch {
       setState('fallback');
@@ -139,10 +191,29 @@ export default function EnquiryForm() {
   const statusClass = ['invalid', 'invalidPhone'].includes(state) ? ' err' : state === 'sent' ? ' ok' : ['fallback', 'whatsapp'].includes(state) ? ' warn' : '';
 
   return (
-    <form ref={formRef} className="enq-form" id="enqForm" noValidate onSubmit={sendEnquiry}
+    <div className="enq-form">
+      <label><span>{t('What brings you here?', 'ما سبب تواصلك معنا؟')}</span>
+        <select name="intent" id="enqIntent" value={intent} disabled={state === 'sending' || networkSending} onChange={event => chooseIntent(event.target.value)}>
+          {options([
+            ['I need AMElleventh services', 'أحتاج إلى خدمات AMElleventh', 'client'],
+            ['I want to be a channel partner (BPO, IT or agency delivery team)', 'أريد أن أكون شريكًا (فريق تنفيذ من شركة BPO أو تقنية معلومات أو وكالة)', 'channel'],
+            ['I want to join the company', 'أريد الانضمام إلى فريق الشركة', 'join'],
+            ['I want to refer clients', 'أريد إحالة عملاء إلينا', 'refer'],
+          ])}
+        </select>
+      </label>
+      {interest && <div className="interest-chip" id="interestChip">
+        <span>{t("You're interested in:", 'أنت مهتم بـ:')}</span>
+        <b id="interestVal">{language === 'ar' && interest.ar ? interest.ar : interest.en}</b>
+        <button type="button" id="interestClear" aria-label={t('Remove', 'إزالة')} onClick={() => setInterest(null)}>×</button>
+      </div>}
+    <form ref={formRef} className={`enq-form${intent === 'client' ? '' : ' opts-hide'}`} style={{ padding: 0 }} id="enqForm" noValidate onSubmit={sendEnquiry}
       onInput={clearInvalid} onChange={clearInvalid}>
       <input type="text" name="_honey" className="hp" tabIndex={-1} autoComplete="off" aria-hidden="true" />
       <input type="hidden" name="language" id="enqLang" value={language === 'ar' ? 'Arabic' : 'English'} />
+      <input type="hidden" name="intent" value="client" />
+      <input type="hidden" name="interest" id="enqInterest" value={interest?.en || ''} />
+      <input type="hidden" name="delivery_pref" id="enqHub" value="" />
       <div className="row2">
         <label><span>{t('Your name', 'اسمك')}</span><input name="name" required autoComplete="name" /></label>
         <label><span>{t('Company', 'الشركة')}</span><input name="company" required autoComplete="organization" /></label>
@@ -162,34 +233,32 @@ export default function EnquiryForm() {
           <option value="">{t('Choose one', 'اختر')}</option>
           {options([['UAE', 'الإمارات'], ['Saudi Arabia', 'السعودية'], ['Qatar', 'قطر'], ['Kuwait', 'الكويت'], ['Bahrain', 'البحرين'], ['Oman', 'عُمان'], ['Other', 'أخرى']])}
         </select></label>
-        <label><span>{t('What do you need?', 'ماذا تحتاج؟')}</span><select name="function" id="enqFn" required defaultValue=""
-          onChange={(event) => {
-            const partner = event.target.value === 'Partnership';
-            setPartnership(partner);
-            if (partner) {
-              const { team_size, start } = event.target.form.elements;
-              team_size.classList.remove('invalid');
-              start.classList.remove('invalid');
-            }
-          }}>
+        <label><span>{t('What do you need?', 'ماذا تحتاج؟')}</span><select name="function" id="enqFn" required defaultValue="">
           <option value="">{t('Choose one', 'اختر')}</option>
-          {options([['Customer operations', 'عمليات خدمة العملاء'], ['Sales & collections teams', 'فرق المبيعات والتحصيل'], ['Back office / finance', 'الخدمات المساندة / المالية'], ['HR, payroll or recruitment', 'الموارد البشرية أو الرواتب أو التوظيف'], ['A mix of functions', 'مزيج من الوظائف'], ['Consultancy, IT or R&D tax', 'استشارات أو حلول تقنية أو ضريبة البحث والتطوير'], ['Partnership (BPO or agency)', 'شراكة (BPO أو وكالة)', 'Partnership']])}
+          {options([['Operational assessment (advisory)', 'مراجعة تشغيلية (استشارات)'], ['Customer operations', 'عمليات خدمة العملاء'], ['Sales & collections teams', 'فرق المبيعات والتحصيل'], ['Back office / finance', 'الخدمات المساندة / المالية'], ['HR, payroll or recruitment', 'الموارد البشرية أو الرواتب أو التوظيف'], ['A mix of functions', 'مزيج من الوظائف'], ['Consultancy, IT or R&D tax', 'استشارات أو حلول تقنية أو ضريبة البحث والتطوير']])}
         </select></label>
       </div>
       <div className="row2">
-        <label><span>{t('Approximate team size', 'حجم الفريق التقريبي')}</span><select name="team_size" id="enqSize" required={!partnership} defaultValue="">
+        <label><span>{t('Approximate team size', 'حجم الفريق التقريبي')}</span><select name="team_size" id="enqSize" required defaultValue="">
           <option value="">{t('Choose one', 'اختر')}</option>
           {options([['Fewer than 30', 'أقل من 30'], ['30–50', '30–50'], ['50–100', '50–100'], ['More than 100', 'أكثر من 100'], ['Not sure yet', 'لست متأكدًا بعد']])}
         </select></label>
-        <label><span>{t('Target start', 'موعد البدء المستهدف')}</span><select name="start" id="enqStart" required={!partnership} defaultValue="">
+        <label><span>{t('Target start', 'موعد البدء المستهدف')}</span><select name="start" id="enqStart" required defaultValue="">
           <option value="">{t('Choose one', 'اختر')}</option>
           {options([['As soon as possible', 'في أقرب وقت ممكن'], ['In 1–3 months', 'خلال 1–3 أشهر'], ['In 3–6 months', 'خلال 3–6 أشهر'], ['Just exploring', 'أستكشف فقط']])}
         </select></label>
       </div>
-      <label><span>{t('Preferred delivery location', 'مركز التنفيذ المفضّل')} <span className="opt">{t('(optional)', '(اختياري)')}</span></span>
-        <select name="delivery_pref" id="enqHub" defaultValue="">
-          <option value="">{t('No preference: advise me', 'لا تفضيل: انصحوني')}</option>
-          {options([['Philippines', 'الفلبين'], ['India', 'الهند'], ['Arab region (Arabic-speaking team)', 'المنطقة العربية (فريق ناطق بالعربية)'], ['A mix of hubs', 'مزيج من المراكز']])}
+      <label><span>{t('Your industry', 'قطاع عملك')} <span className="opt">{t('(optional)', '(اختياري)')}</span></span>
+        <select name="industry" id="enqIndustry" defaultValue="">
+          <option value="">{t('Choose one', 'اختر')}</option>
+          {options([
+            ['Banking & financial services', 'الخدمات المصرفية والمالية'], ['Fintech & payments', 'التقنية المالية والمدفوعات'],
+            ['Real estate & property management', 'العقارات وإدارة الممتلكات'], ['Insurance', 'التأمين'],
+            ['Retail & e-commerce', 'التجزئة والتجارة الإلكترونية'], ['Logistics & transportation', 'الخدمات اللوجستية والنقل'],
+            ['Healthcare administration', 'الأعمال الإدارية للرعاية الصحية'], ['Hospitality', 'الضيافة'],
+            ['Telecommunications', 'الاتصالات'], ['Professional services', 'الخدمات المهنية'],
+            ['Technology companies', 'شركات التقنية'], ['Trading & distribution', 'التجارة والتوزيع'], ['Other', 'أخرى'],
+          ])}
         </select>
       </label>
       <label><span>{t('Anything else we should know?', 'هل من شيء آخر نود معرفته؟')} <span className="opt">{t('(optional)', '(اختياري)')}</span></span><textarea name="message" rows="3"></textarea></label>
@@ -220,5 +289,8 @@ export default function EnquiryForm() {
         </>}
       </p>
     </form>
+    <NetworkForm embedded intent={intent} selectedRole={networkRole} interest={interest} onSendingChange={setNetworkSending}
+      onPhoneCodeChange={() => { codeTouched.current = true; }} />
+    </div>
   );
 }

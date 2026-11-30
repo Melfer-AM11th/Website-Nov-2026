@@ -19,8 +19,9 @@ Open the local URL shown in the terminal, normally `http://localhost:3000`.
 ## Connect EmailJS
 
 1. Create an [EmailJS account](https://dashboard.emailjs.com/) and connect an email service under **Email Services**. Copy its Service ID.
-2. Create an email template with these settings:
-   - **To Email:** `itsupport.am11th@gmail.com`
+2. Edit the existing pilot enquiry template (or create one for a new setup) with these settings:
+   - **To Email:** `{{to_email}}`
+   - **Cc:** `engage@amelleventh.com`
    - **From Name:** `{{name}}`
    - **From Email:** keep **Use Default Email Address** checked
    - **Reply To:** `{{email}}`
@@ -55,11 +56,17 @@ NEXT_PUBLIC_EMAILJS_PUBLIC_KEY=your_public_key
 
 Use the **Public Key**, not a private key. Restart `npm run dev` after changing these values. Production builds must be rebuilt after any change because these values are included at build time.
 
+One EmailJS template handles both pilot enquiry routes. “I need AMElleventh services” supplies `to_email=client@amelleventh.com` for all seven service choices, including Operational assessment (advisory). “I want to be a channel partner” supplies `to_email=partner@amelleventh.com` for BPO companies, IT companies and agencies. The template's fixed Cc copies `engage@amelleventh.com` on both routes, and their fallback email links use the same To/Cc addresses.
+
+Channel enquiries map their base location to `location`, their capacity to `team_size`, and set `function=Partnership`. The complete company type, expertise, experience, capacity, consent, interest and note are included in `message`, so the existing template content can stay unchanged.
+
+For an existing setup, keep the same Template ID, Service ID, Public Key, template content, and Reply To. Apply the EmailJS To/Cc settings above and deploy the updated website together: the dynamic recipient requires the website to send `to_email`, so changing the EmailJS template alone is insufficient.
+
 The form sends its named fields using the [EmailJS form API](https://www.emailjs.com/docs/rest-api/send-form/), without requiring browser storage. It retains validation and sending/success/error messages. Requests time out after 20 seconds so the buttons do not stay disabled indefinitely. Without the three configuration values, it displays the existing email and WhatsApp contact options instead of claiming an enquiry was sent.
 
-Once configured, submit a test enquiry and confirm it arrives at the **To Email** address in your EmailJS template, including all fields and the correct reply address.
+Once configured and deployed, test a service enquiry and each channel-partner company type. Confirm they arrive at `client@amelleventh.com` and `partner@amelleventh.com`, respectively, with `engage@amelleventh.com` copied in both cases, all form fields, and the correct reply address. Also check the fallback email links for both routes: the email draft must use the same To/Cc addresses.
 
-The network registration form follows the v27 reference's recipient routing. Individual professionals go to `hr@amelleventh.com`. Referral agents, BPO companies, IT companies and accounting/tax firms go to `engage@amelleventh.com`. It posts multipart registration data and the selected document directly to the reference's FormSubmit endpoint for that recipient. Subjects use `[Candidate] Individual professional | Name` or `[Partner] Role | Name`.
+The separate “Join our network” dialog retains its existing FormSubmit routing: individual professionals go to `hr@amelleventh.com`; referral agents, BPO companies, IT companies and accounting/tax firms go to `engage@amelleventh.com`. The pilot panel's “Join the company” and “Refer clients” views also retain FormSubmit to `hr@amelleventh.com` and `engage@amelleventh.com`, respectively. FormSubmit posts multipart registration data and any selected document directly to that recipient. Subjects use `[Candidate] Individual professional | Name` or `[Partner] Role | Name`.
 
 Each recipient must activate its FormSubmit form through the verification email sent to that inbox. Until activation, automatic delivery is incomplete. FormSubmit does not retain uploaded files while activation is pending. Its AJAX endpoint does not send applicant autoresponses. See [FormSubmit documentation](https://formsubmit.co/documentation) and [activation help](https://formsubmit.co/help).
 

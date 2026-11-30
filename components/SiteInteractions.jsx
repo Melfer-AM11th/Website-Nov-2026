@@ -17,11 +17,17 @@ export default function SiteInteractions() {
         document.getElementById(openButton.dataset.open).showModal();
         return;
       }
-      const prefillButton = event.target.closest("[data-prefill]");
+      const prefillButton = event.target.closest("[data-prefill],[data-interest],[data-intent]");
       if (prefillButton) {
-        const service = document.getElementById("enqFn");
-        service.value = prefillButton.dataset.prefill;
-        service.dispatchEvent(new Event("change", { bubbles: true }));
+        const { prefill, intent, industry, interest, interestAr } = prefillButton.dataset;
+        window.dispatchEvent(new CustomEvent("am:enquiry", {
+          detail: {
+            intent: intent || (prefill === "Partnership" ? "channel" : "client"),
+            ...(prefill && prefill !== "Partnership" && { service: prefill }),
+            ...(industry && { industry }),
+            ...(interest && { interest: { en: interest, ar: interestAr || "" } }),
+          },
+        }));
       }
       const closeButton = event.target.closest(".dlg-x,[data-close]");
       const dialog = closeButton?.closest("dialog");
@@ -68,28 +74,23 @@ export default function SiteInteractions() {
         hour12: false,
         timeZone,
       });
-    const dubaiFormatter = formatTime("Asia/Dubai");
-    const manilaFormatter = formatTime("Asia/Manila");
-    const indiaFormatter = formatTime("Asia/Kolkata");
-    const dubaiClock = document.getElementById("t-dxb");
-    const manilaClock = document.getElementById("t-mnl");
-    const indiaClock = document.getElementById("t-ind");
-    const previousDubaiTime = dubaiClock.textContent;
-    const previousManilaTime = manilaClock.textContent;
-    const previousIndiaTime = indiaClock.textContent;
+    const clocks = [
+      ["t-dxb", "Asia/Dubai"],
+      ["t-mnl", "Asia/Manila"],
+      ["t-ind", "Asia/Kolkata"],
+    ].flatMap(([id, timeZone]) => {
+      const element = document.getElementById(id);
+      return element ? [{ element, formatter: formatTime(timeZone), previous: element.textContent }] : [];
+    });
     const updateClocks = () => {
       const now = new Date();
-      dubaiClock.textContent = dubaiFormatter.format(now);
-      manilaClock.textContent = manilaFormatter.format(now);
-      indiaClock.textContent = indiaFormatter.format(now);
+      clocks.forEach(({ element, formatter }) => { element.textContent = formatter.format(now); });
     };
     updateClocks();
     const clockInterval = window.setInterval(updateClocks, 20000);
     cleanups.push(() => {
       window.clearInterval(clockInterval);
-      dubaiClock.textContent = previousDubaiTime;
-      manilaClock.textContent = previousManilaTime;
-      indiaClock.textContent = previousIndiaTime;
+      clocks.forEach(({ element, previous }) => { element.textContent = previous; });
     });
 
     // Show the crown cursor and its trail only on precision pointers.
